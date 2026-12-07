@@ -12,12 +12,13 @@ import com.daur.app.track.Checkpoint
 import com.daur.app.track.RunEngine
 import com.daur.app.track.RunService
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.maplibre.android.MapLibre
 import java.io.File
+import java.util.concurrent.Executors
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
@@ -28,7 +29,8 @@ object Graph {
     lateinit var store: RunStore
         private set
     private lateinit var app: Context
-    private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // One thread, so "save checkpoint" and "delete checkpoint" always happen in order.
+    private val io = CoroutineScope(SupervisorJob() + Executors.newSingleThreadExecutor().asCoroutineDispatcher())
     private val json = Json { ignoreUnknownKeys = true }
 
     private val checkpointFile get() = File(app.filesDir, "current-run.json.gz")
