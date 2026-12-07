@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: Google's automatic backup keeps only your runs and settings
+     (the downloaded maps are large and can be downloaded again). -->
+<full-backup-content>
+    <include domain="file" path="runs/" />
+    <include domain="sharedpref" path="daur.xml" />
+</full-backup-content>
