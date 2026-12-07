@@ -159,11 +159,18 @@ class RunService : LifecycleService() {
             lm.sendExtraCommand(LocationManager.GPS_PROVIDER, "force_psds_injection", null)
         } catch (_: Exception) {
         }
-        sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)?.let {
-            sm.registerListener(counterListener, it, SensorManager.SENSOR_DELAY_FASTEST, 0)
+        try {
+            sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)?.let {
+                sm.registerListener(counterListener, it, SensorManager.SENSOR_DELAY_FASTEST, 0)
+            }
+        } catch (_: Exception) {
+            // no activity permission: the accelerometer counts steps instead
         }
-        sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
-            sm.registerListener(accelListener, it, SensorManager.SENSOR_DELAY_GAME)
+        try {
+            sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
+                sm.registerListener(accelListener, it, SensorManager.SENSOR_DELAY_GAME)
+            }
+        } catch (_: Exception) {
         }
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "daur:run").apply {

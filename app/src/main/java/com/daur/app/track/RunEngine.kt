@@ -574,7 +574,7 @@ object RunEngine {
 
     /**
      * Brings a run back after the system closed the app. A run that was moving carries on
-     * (the time away counts, up to 30 minutes); a paused run stays paused.
+     * (the time away counts, up to 10 minutes); otherwise it comes back paused.
      */
     fun restore(c: Checkpoint, s: Settings) {
         if (phase == Phase.RUNNING || phase == Phase.PAUSED) return
@@ -590,8 +590,11 @@ object RunEngine {
         startWall = c.startWall
         distM = c.distM
         stepM = c.stepM
-        val gap = (System.currentTimeMillis() - c.savedWall).coerceIn(0L, 30 * 60_000L)
-        movingMs = c.movingMs + if (c.phase == "running") gap else 0L
+        // Closed and reopened quickly (the usual case): you were still running, so the time counts.
+        // After a long gap, come back paused and let you decide.
+        val gap = (System.currentTimeMillis() - c.savedWall).coerceAtLeast(0L)
+        val carryOn = c.phase == "running" && gap <= 10 * 60_000L
+        movingMs = c.movingMs + if (carryOn) gap else 0L
         pts.clear()
         pts.addAll(c.pts)
         seg = c.seg + 1
@@ -626,7 +629,7 @@ object RunEngine {
         autoPaused = false
         recovered = true
         version++
-        phase = if (c.phase == "running") Phase.RUNNING else Phase.PAUSED
+        phase = if (carryOn) Phase.RUNNING else Phase.PAUSED
         if (phase == Phase.PAUSED) rawAtPause = rawSteps()
         publish()
     }
