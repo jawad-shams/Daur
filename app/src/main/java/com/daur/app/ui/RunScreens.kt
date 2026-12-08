@@ -24,12 +24,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -189,7 +183,7 @@ fun ReadyScreen(nav: Nav, s: Settings, live: Live) {
         Column(Modifier.fillMaxWidth()) {
             StatusBarScrim()
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", { leave() }, bg = c.sheet)
+                RoundIconButton(DaurIcons.Back, "Back", { leave() }, bg = c.sheet)
                 Spacer(Modifier.width(12.dp))
                 Text("Get ready", style = Type.title(24.sp), color = c.ink, modifier = Modifier.weight(1f))
                 MapChip(mapLabel(s, short = false))
@@ -199,7 +193,7 @@ fun ReadyScreen(nav: Nav, s: Settings, live: Live) {
         Column(Modifier.align(Alignment.BottomCenter)) {
             if (!following && live.lat != null) {
                 RoundIconButton(
-                    Icons.Rounded.MyLocation, "Centre on me", {
+                    DaurIcons.Target, "Centre on me", {
                         following = true
                         val la = live.lat
                         val lo = live.lng
@@ -293,7 +287,7 @@ private fun ColumnScope.ReadySheet(nav: Nav, s: Settings, live: Live, waited: In
     }
     Spacer(Modifier.height(6.dp))
     if (locked) {
-        PrimaryButton("Start", { nav.go(Screen.Countdown) }, icon = Icons.Rounded.PlayArrow, height = 72.dp)
+        PrimaryButton("Start", { nav.go(Screen.Countdown) }, icon = DaurIcons.Play, height = 72.dp)
     } else {
         PrimaryButton("Waiting for GPS", {}, enabled = false, height = 72.dp)
         if (waited >= 15) {
@@ -443,7 +437,7 @@ fun LiveScreen(nav: Nav, s: Settings, live: Live) {
                 if (battery >= 0) MapChip("$battery%")
                 MapChip(mapLabel(s, short = true))
                 Spacer(Modifier.weight(1f))
-                if (!paused) RoundIconButton(Icons.Rounded.Lock, "Lock screen", { locked = true }, bg = c.sheet)
+                if (!paused) RoundIconButton(DaurIcons.Lock, "Lock screen", { locked = true }, bg = c.sheet)
             }
             if (!paused && live.autoPaused) Banner("Auto-paused", "Resumes when you move", Orange, OnOrange)
             else if (!paused && live.weakGps) Banner("Weak GPS", if (live.hasSteps) "Counting from your steps" else "Distance waits for GPS", Blue, Color.White)
@@ -452,7 +446,7 @@ fun LiveScreen(nav: Nav, s: Settings, live: Live) {
         Column(Modifier.align(Alignment.BottomCenter)) {
             if (!following && !paused) {
                 RoundIconButton(
-                    Icons.Rounded.MyLocation, "Centre on me", {
+                    DaurIcons.Target, "Centre on me", {
                         following = true
                         val la = live.lat
                         val lo = live.lng
@@ -499,7 +493,7 @@ private fun ColumnScope.RunningSheet(live: Live) {
                 .clickable(role = Role.Button, onClickLabel = "Pause run") { RunEngine.pause() },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Pause, contentDescription = "Pause run", tint = OnOrange, modifier = Modifier.size(40.dp))
+            Icon(DaurIcons.Pause, contentDescription = "Pause run", tint = OnOrange, modifier = Modifier.size(40.dp))
         }
     }
     Spacer(Modifier.height(14.dp))
@@ -546,7 +540,7 @@ private fun ColumnScope.PausedSheet(live: Live, onResume: () -> Unit, onFinish: 
         Stat("Avg pace", Fmt.pace(live.avgPace), Modifier.weight(1f), unit = "/km", size = 28)
     }
     Spacer(Modifier.height(18.dp))
-    PrimaryButton("Resume", onResume, icon = Icons.Rounded.PlayArrow)
+    PrimaryButton("Resume", onResume, icon = DaurIcons.Play)
     Spacer(Modifier.height(10.dp))
     HoldButton("Hold to finish", "Keep holding…", onFinish)
     TextLink("Discard run", onDiscard, modifier = Modifier.align(Alignment.CenterHorizontally))
@@ -565,7 +559,7 @@ private fun LockedOverlay(live: Live, onUnlock: () -> Unit) {
             .padding(24.dp),
     ) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Rounded.Lock, null, tint = c.ink, modifier = Modifier.size(40.dp))
+            Icon(DaurIcons.Lock, null, tint = c.ink, modifier = Modifier.size(40.dp))
             Spacer(Modifier.height(10.dp))
             Text("Locked", style = Type.title(34.sp), color = c.ink)
             Spacer(Modifier.height(6.dp))

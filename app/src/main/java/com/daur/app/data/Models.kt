@@ -81,6 +81,11 @@ data class Settings(
     val lastLat: Double = 31.5204,
     val lastLng: Double = 74.3587,
     val lastBackupMs: Long = 0,
+    /** Google account used for Drive backups; empty when signed out. */
+    val driveEmail: String = "",
+    val driveLastMs: Long = 0,
+    /** Last Drive problem in plain words; empty when the last backup worked. */
+    val driveStatus: String = "",
 ) {
     /** The step length to use now: learned if we have it, otherwise a guess from height. */
     val stepLenNow: Double get() = if (stepLen > 0.3) stepLen else stepGuess

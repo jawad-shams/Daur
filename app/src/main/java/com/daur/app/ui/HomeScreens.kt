@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,8 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daur.app.Graph
@@ -94,31 +95,29 @@ fun HomeScreen(nav: Nav, s: Settings, night: Boolean, nowMs: Long) {
         lastPts = if (last == null) emptyList() else Graph.store.load(last.id)?.pts.orEmpty()
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
+      Column(Modifier.fillMaxSize()) {
         // sticky header with the theme switch
         Column(Modifier.fillMaxWidth().background(c.bg)) {
             StatusBarScrim(color = c.bg)
             Row(
-                Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
+                Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("DAUR", style = Type.title(26.sp).copy(letterSpacing = 0.06.sp), color = c.ink)
+                Text("DAUR", style = Type.display(20.sp).copy(letterSpacing = 0.04.em), color = c.ink)
                 Spacer(Modifier.weight(1f))
-                Segmented(
-                    listOf("auto" to "Auto", "light" to "Light", "dark" to "Dark"), s.theme,
-                    { key ->
-                        Graph.prefs.update { it.copy(theme = key) }
-                        Toasts.show(
-                            when (key) {
-                                "auto" -> if (night) "Auto · dark until sunrise" else "Auto · light until sunset, " + Fmt.time(sun.setMs)
-                                "light" -> "Always light"
-                                else -> "Always dark"
-                            }
-                        )
-                    },
-                    height = 42.dp,
-                )
+                ThemeSwitch(s.theme) { key ->
+                    Graph.prefs.update { it.copy(theme = key) }
+                    Toasts.show(
+                        when (key) {
+                            "auto" -> if (night) "Auto · dark until sunrise" else "Auto · light until sunset, " + Fmt.time(sun.setMs)
+                            "light" -> "Always light"
+                            else -> "Always dark"
+                        }
+                    )
+                }
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         }
 
         Column(
@@ -179,17 +178,20 @@ fun HomeScreen(nav: Nav, s: Settings, night: Boolean, nowMs: Long) {
                     Text("Tap Start run, wait for the GPS lock, and go. Your runs land here.", style = Type.body, color = c.muted)
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            // room for the floating Start button and navigation bar
+            Spacer(Modifier.navigationBarsPadding().height(188.dp))
         }
+      }
 
-        Column(Modifier.fillMaxWidth().background(c.bg)) {
-            PrimaryButton(
-                "Start run", { nav.go(Screen.Ready) },
-                icon = Icons.Rounded.PlayArrow, height = 72.dp,
-                modifier = Modifier.padding(horizontal = 20.dp).padding(top = 8.dp),
-            )
-            BottomNav(Tab.HOME, { nav.tab(it) })
-        }
+        PrimaryButton(
+            "Start run", { nav.go(Screen.Ready) },
+            icon = DaurIcons.Play, height = 70.dp,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 92.dp),
+        )
+        BottomNav(Tab.HOME, { nav.tab(it) }, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -204,9 +206,10 @@ fun HistoryScreen(nav: Nav) {
     val todayList = runs.filter { Fmt.isToday(it.start) }
     val earlier = runs.filter { !Fmt.isToday(it.start) }
 
-    Column(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
+      Column(Modifier.fillMaxSize()) {
         Header("History", sub = "${runs.size} ${if (runs.size == 1) "run" else "runs"}")
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = NavSpace + 16.dp)) {
             item {
                 Card {
                     Label("All runs")
@@ -234,8 +237,10 @@ fun HistoryScreen(nav: Nav) {
                 item { Label("Earlier", Modifier.padding(start = 4.dp, bottom = 6.dp)) }
                 items(earlier, key = { it.id }) { r -> RunRow(r) { nav.go(Screen.Summary(r.id, fresh = false)) } }
             }
+            item { Spacer(Modifier.navigationBarsPadding()) }
         }
-        BottomNav(Tab.HISTORY, { nav.tab(it) })
+      }
+        BottomNav(Tab.HISTORY, { nav.tab(it) }, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -321,7 +326,8 @@ fun StatsScreen(nav: Nav) {
     val ms = runs.maxByOrNull { it.steps }
     fun sub(r: RunMeta?) = if (r == null) "No runs yet" else r.name + " · " + Fmt.dayLabel(r.start)
 
-    Column(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
+      Column(Modifier.fillMaxSize()) {
         Header("Stats") {
             Segmented(listOf("weeks" to "Weeks", "months" to "Months"), mode, { mode = it }, height = 42.dp)
         }
@@ -366,8 +372,10 @@ fun StatsScreen(nav: Nav) {
             RecordRow("Fastest 5K", f5?.fiveKSec?.let { Fmt.clock(it.toLong()) } ?: "--", if (f5 == null) "Run 5 km to set it" else sub(f5))
             RecordRow("Longest run", lg?.let { Fmt.km(it.distM) + " km" } ?: "--", sub(lg))
             RecordRow("Most steps", ms?.let { Fmt.thousands(it.steps) } ?: "--", sub(ms), divider = false)
+            Spacer(Modifier.navigationBarsPadding().height(NavSpace))
         }
-        BottomNav(Tab.STATS, { nav.tab(it) })
+      }
+        BottomNav(Tab.STATS, { nav.tab(it) }, Modifier.align(Alignment.BottomCenter))
     }
 }
 

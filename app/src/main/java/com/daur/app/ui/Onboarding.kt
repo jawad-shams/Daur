@@ -7,6 +7,7 @@ import android.net.Uri
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -27,21 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
-import androidx.compose.material.icons.rounded.BatteryChargingFull
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.RecordVoiceOver
-import androidx.compose.material.icons.rounded.GpsFixed
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
@@ -64,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daur.app.Graph
+import com.daur.app.backup.DriveBackup
 import com.daur.app.data.Settings
 import com.daur.app.map.OfflineMaps
 import com.daur.app.map.PackState
@@ -92,7 +80,7 @@ private fun SetupPage(
                 .padding(horizontal = 24.dp)
         ) {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (onBack != null) RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack, size = 48.dp)
+                if (onBack != null) RoundIconButton(DaurIcons.Back, "Back", onBack, size = 48.dp)
                 else Text("DAUR", style = Type.title(22.sp).copy(letterSpacing = 0.08.sp), color = c.ink)
                 Spacer(Modifier.weight(1f))
                 Text("$step / 5", style = Type.label.copy(fontSize = 13.sp), color = c.muted)
@@ -148,7 +136,7 @@ fun SetupItem(
                     .background(if (done) Orange else c.chip),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (done) Icons.Rounded.Check else icon, null, tint = if (done) OnOrange else c.ink, modifier = Modifier.size(26.dp))
+                Icon(if (done) DaurIcons.Check else icon, null, tint = if (done) OnOrange else c.ink, modifier = Modifier.size(26.dp))
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -189,6 +177,15 @@ fun WelcomeScreen(nav: Nav) {
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) scope.launch { restoreBackup(ctx, uri) }
     }
+    val driveRestore = rememberGoogleSignIn { token ->
+        try {
+            DriveBackup.connect(ctx, token, backupNow = false)
+            Toasts.show(DriveBackup.restoreLatest(ctx, token))
+            DriveBackup.schedule(ctx)
+        } catch (e: Exception) {
+            Toasts.show(DriveBackup.describe(e))
+        }
+    }
     SetupPage(
         step = 1,
         title = "Every metre",
@@ -196,19 +193,16 @@ fun WelcomeScreen(nav: Nav) {
         intro = "Precise distance, pace and steps for your outdoor runs. With signal or without.",
         onBack = null,
         bottom = {
-            PrimaryButton("Set up", { nav.go(Screen.Permissions) }, icon = Icons.AutoMirrored.Rounded.ArrowForward)
-            TextLink("New phone? Restore my runs from a backup file", { restore.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) })
+            PrimaryButton("Set up", { nav.go(Screen.Permissions) }, icon = DaurIcons.Forward)
+            TextLink("New phone? Restore my runs from Google Drive", { driveRestore() })
+            TextLink("or from a backup file", { restore.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) })
         },
     ) {
-        Box(
-            Modifier
-                .size(88.dp)
-                .clip(RoundedCornerShape(30.dp))
-                .background(Orange),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.AutoMirrored.Rounded.DirectionsRun, null, tint = OnOrange, modifier = Modifier.size(48.dp))
-        }
+        Image(
+            painter = rememberVectorPainter(DaurIcons.Brand),
+            contentDescription = "Daur",
+            modifier = Modifier.size(96.dp),
+        )
     }
 }
 
@@ -253,15 +247,15 @@ fun PermissionsScreen(nav: Nav) {
             }
         },
     ) {
-        SetupItem(Icons.Rounded.LocationOn, "Precise location", "While using the app. GPS distance and map.", hasLoc, "Allow", {
+        SetupItem(DaurIcons.Pin, "Precise location", "While using the app. GPS distance and map.", hasLoc, "Allow", {
             locTries++
             if (locTries > 2) Sys.appDetails(ctx) else locLauncher.launch(Sys.locationPerms)
         })
-        SetupItem(Icons.AutoMirrored.Rounded.DirectionsRun, "Physical activity", "Counts steps and spots when you stop.", hasAct, "Allow", {
+        SetupItem(DaurIcons.Steps, "Physical activity", "Counts steps and spots when you stop.", hasAct, "Allow", {
             val p = Sys.activityPerm
             if (p != null) oneLauncher.launch(p)
         })
-        SetupItem(Icons.Rounded.Notifications, "Notifications", "Run controls in your status bar.", hasNotif, "Allow", {
+        SetupItem(DaurIcons.Bell, "Notifications", "Run controls in your status bar.", hasNotif, "Allow", {
             val p = Sys.notifPerm
             if (p != null) oneLauncher.launch(p)
         })
@@ -322,18 +316,18 @@ fun BatteryScreen(nav: Nav) {
             TextLink("Skip for now", { nav.go(Screen.Offline) })
         },
     ) {
-        SetupItem(Icons.Rounded.BatteryChargingFull, "No battery limits", "Stops HiOS closing the app mid-run.", noLimits, "Open", {
+        SetupItem(DaurIcons.Battery, "No battery limits", "Stops HiOS closing the app mid-run.", noLimits, "Open", {
             Sys.askNoBatteryLimits(ctx)
         })
-        SetupItem(Icons.Rounded.Refresh, "Auto-start", "In Phone Master, allow Daur to start by itself.", autoStart, "Open", {
+        SetupItem(DaurIcons.Power, "Auto-start", "In Phone Master, allow Daur to start by itself.", autoStart, "Open", {
             autoStart = true
             Sys.openAutoStart(ctx)
         })
-        SetupItem(Icons.Rounded.Speed, "Power saving", "In Phone Master, set Daur to 'No restrictions'.", power, "Open", {
+        SetupItem(DaurIcons.Lock, "Power saving", "In Phone Master, set Daur to 'No restrictions'.", power, "Open", {
             power = true
             Sys.openPowerManager(ctx)
         })
-        SetupItem(Icons.Rounded.Lock, "Lock in recent apps", "Open recent apps and pull Daur's card down to lock it.", recents, "Got it", {
+        SetupItem(DaurIcons.Layers, "Lock in recent apps", "Open recent apps and pull Daur's card down to lock it.", recents, "Got it", {
             recents = true
             Toasts.show("Recent apps, then pull Daur's card down")
         })
@@ -376,7 +370,7 @@ fun OfflineSetupScreen(nav: Nav, s: Settings) {
                         refreshGps(ctx)
                         gpsDone = true
                     }
-                }, icon = Icons.Rounded.FileDownload)
+                }, icon = DaurIcons.Download)
                 TextLink("Later, from Profile", { finish() })
             } else {
                 PrimaryButton("Finish setup", { finish() })
@@ -385,17 +379,17 @@ fun OfflineSetupScreen(nav: Nav, s: Settings) {
         },
     ) {
         SetupItem(
-            Icons.Rounded.Map, OfflineMaps.PAKISTAN.name, packLine(pk, "Main roads and towns · about 15 MB"), pk.done,
+            DaurIcons.Map, OfflineMaps.PAKISTAN.name, packLine(pk, "Main roads and towns · about 15 MB"), pk.done,
             if (pk.running || pk.queued) "…" else "Get", { OfflineMaps.download(OfflineMaps.PAKISTAN) },
             progress = if (pk.running || pk.queued) pk.progress else null,
         )
         SetupItem(
-            Icons.Rounded.Map, city.name + " streets", packLine(lhr, "Every street and park · about 25 MB"), lhr.done,
+            DaurIcons.Map, city.name + " streets", packLine(lhr, "Every street and park · about 25 MB"), lhr.done,
             if (lhr.running || lhr.queued) "…" else "Get", { OfflineMaps.download(city) },
             progress = if (lhr.running || lhr.queued) lhr.progress else null,
         )
         SetupItem(
-            Icons.Rounded.RecordVoiceOver, "Voice updates",
+            DaurIcons.Voice, "Voice updates",
             when (voiceOk) {
                 true -> "English voice is on this phone, works offline"
                 false -> "Install English voice data for offline use"
@@ -404,7 +398,7 @@ fun OfflineSetupScreen(nav: Nav, s: Settings) {
             voiceOk == true, "Get", { Sys.openTtsInstall(ctx) },
         )
         SetupItem(
-            Icons.Rounded.GpsFixed, "GPS speed-up data", "Satellite helper data for a faster first fix · under 1 MB",
+            DaurIcons.Target, "GPS speed-up data", "Satellite helper data for a faster first fix · under 1 MB",
             gpsDone, "Get", {
                 if (hasLoc) {
                     refreshGps(ctx)

@@ -24,9 +24,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -302,7 +299,7 @@ private fun SummaryContent(nav: Nav, r: Run, fresh: Boolean, s: Settings, onChan
                 Spacer(Modifier.height(24.dp))
                 SecondaryButton(
                     "Export GPX", { gpx.launch("daur_" + Fmt.fileDate(r.start) + ".gpx") },
-                    icon = Icons.Rounded.FileDownload, modifier = Modifier.fillMaxWidth(),
+                    icon = DaurIcons.Download, modifier = Modifier.fillMaxWidth(),
                 )
                 TextLink("Delete run", { confirmDelete = true }, modifier = Modifier.align(Alignment.CenterHorizontally))
                 Spacer(Modifier.height(12.dp))
@@ -319,7 +316,7 @@ private fun SummaryContent(nav: Nav, r: Run, fresh: Boolean, s: Settings, onChan
                         Graph.forgetLastFinished(r.id)
                         nav.reset(Screen.Home)
                         Toasts.show("Run saved")
-                    }, icon = Icons.Rounded.Check)
+                    }, icon = DaurIcons.Check)
                 }
             }
         }

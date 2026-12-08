@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -50,7 +51,7 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 }
 
 @Composable
-private fun SmallButton(text: String, onClick: () -> Unit, strong: Boolean = true) {
+fun SmallActionButton(text: String, onClick: () -> Unit, strong: Boolean = true) {
     val c = Daur.c
     Box(
         Modifier
@@ -107,7 +108,8 @@ fun SettingsScreen(nav: Nav, s: Settings, night: Boolean) {
 
     fun set(block: (Settings) -> Settings) = Graph.prefs.update(block)
 
-    Column(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
+      Column(Modifier.fillMaxSize()) {
         Header("Profile")
         Column(
             Modifier
@@ -177,7 +179,7 @@ fun SettingsScreen(nav: Nav, s: Settings, night: Boolean) {
                         else -> "$downloaded ${if (downloaded == 1) "area" else "areas"} on this phone"
                     },
                     onClick = { nav.go(Screen.Maps) },
-                ) { SmallButton("Manage", { nav.go(Screen.Maps) }) }
+                ) { SmallActionButton("Manage", { nav.go(Screen.Maps) }) }
                 SettingRow("Use offline map only", "Saves mobile data; areas you have not downloaded stay blank", divider = false) {
                     Toggle(s.offlineOnly, { v ->
                         set { it.copy(offlineOnly = v) }
@@ -188,30 +190,30 @@ fun SettingsScreen(nav: Nav, s: Settings, night: Boolean) {
 
             Section("Phone") {
                 SettingRow("No battery limits", if (noLimits) "On · HiOS will not stop a run" else "Off · HiOS may close the app mid-run") {
-                    if (!noLimits) SmallButton("Fix", { Sys.askNoBatteryLimits(ctx) }) else Text("ON", style = Type.label, color = c.muted)
+                    if (!noLimits) SmallActionButton("Fix", { Sys.askNoBatteryLimits(ctx) }) else Text("ON", style = Type.label, color = c.muted)
                 }
                 SettingRow("Auto-start", "Phone Master › Auto-start › allow Daur", divider = false) {
-                    SmallButton("Open", { Sys.openAutoStart(ctx) }, strong = false)
+                    SmallActionButton("Open", { Sys.openAutoStart(ctx) }, strong = false)
                 }
             }
 
             Section("Backup") {
-                SettingRow("Automatic backup", "Google backs up your runs and settings about once a day, free and private to you. Needs Backup turned on in Android settings.") {
-                    SmallButton("Check", { Sys.openBackupSettings(ctx) }, strong = false)
-                }
+                DriveBackupRows(s)
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
                 SettingRow(
                     "Backup file",
                     (if (s.lastBackupMs > 0) "Last saved " + Fmt.dayLabel(s.lastBackupMs) else "Not saved yet") +
-                        " · pick Drive in the save screen to keep it in Google Drive",
+                        " · one zip with every run, to keep anywhere",
+                    divider = false,
                 ) {}
                 Row(Modifier.padding(bottom = 14.dp)) {
-                    SmallButton("Save to Drive", { saveBackup.launch("daur-backup-" + Fmt.fileDate(System.currentTimeMillis()) + ".zip") })
+                    SmallActionButton("Save file", { saveBackup.launch("daur-backup-" + Fmt.fileDate(System.currentTimeMillis()) + ".zip") }, strong = false)
                     Spacer(Modifier.width(8.dp))
-                    SmallButton("Restore", { restore.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }, strong = false)
+                    SmallActionButton("Restore file", { restore.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }, strong = false)
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
                 SettingRow("Export runs as GPX", "${runs.size} ${if (runs.size == 1) "run" else "runs"} · opens in Strava, Garmin and others", divider = false) {
-                    SmallButton("Export", { gpxAll.launch("daur-gpx-" + Fmt.fileDate(System.currentTimeMillis()) + ".zip") }, strong = false)
+                    SmallActionButton("Export", { gpxAll.launch("daur-gpx-" + Fmt.fileDate(System.currentTimeMillis()) + ".zip") }, strong = false)
                 }
             }
 
@@ -226,9 +228,10 @@ fun SettingsScreen(nav: Nav, s: Settings, night: Boolean) {
                     divider = false,
                 ) {}
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.navigationBarsPadding().height(NavSpace + 8.dp))
         }
-        BottomNav(Tab.PROFILE, { nav.tab(it) })
+      }
+        BottomNav(Tab.PROFILE, { nav.tab(it) }, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -236,9 +239,9 @@ fun SettingsScreen(nav: Nav, s: Settings, night: Boolean) {
 private fun MiniStepper(text: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     val c = Daur.c
     Row(verticalAlignment = Alignment.CenterVertically) {
-        SmallButton("−", onMinus, strong = false)
+        SmallActionButton("−", onMinus, strong = false)
         Text(text, style = Type.bodyBold, color = c.ink, modifier = Modifier.padding(horizontal = 10.dp))
-        SmallButton("+", onPlus, strong = false)
+        SmallActionButton("+", onPlus, strong = false)
     }
 }
 
@@ -290,8 +293,8 @@ private fun PackRow(p: Pack, st: PackState?, idle: String) {
             Spacer(Modifier.width(10.dp))
             when {
                 state.running || state.queued -> Text((state.progress * 100).toInt().toString() + "%", style = Type.stat(18.sp), color = c.ink)
-                state.done -> SmallButton("Delete", { OfflineMaps.delete(p) }, strong = false)
-                else -> SmallButton("Download", { OfflineMaps.download(p) })
+                state.done -> SmallActionButton("Delete", { OfflineMaps.delete(p) }, strong = false)
+                else -> SmallActionButton("Download", { OfflineMaps.download(p) })
             }
         }
         if (state.running || state.queued) {

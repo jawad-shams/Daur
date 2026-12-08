@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import com.daur.app.backup.DriveBackup
 import com.daur.app.data.Prefs
 import com.daur.app.data.Run
 import com.daur.app.data.RunStore
@@ -46,6 +47,7 @@ object Graph {
         val sm = application.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         RunEngine.setHasCounterSensor(sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null)
         restoreRun()
+        DriveBackup.schedule(application)
     }
 
     /** If the system closed the app during a run, bring the run back. */
@@ -92,6 +94,7 @@ object Graph {
         lastFinished = run
         clearCheckpoint()
         store.saveAsync(run)
+        DriveBackup.backupSoon(app)
         RunEngine.learnedStepLen()?.let { learned ->
             prefs.update { s ->
                 val next = if (s.stepLen > 0.3) s.stepLen * 0.7 + learned * 0.3 else learned

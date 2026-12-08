@@ -40,7 +40,15 @@ class Prefs(context: Context) {
         } catch (e: Exception) {
             return
         }
-        update { cur -> s.copy(onboarded = cur.onboarded || s.onboarded) }
+        // Keep this phone's own setup and Google sign-in; take everything else from the backup.
+        update { cur ->
+            s.copy(
+                onboarded = cur.onboarded || s.onboarded,
+                driveEmail = cur.driveEmail,
+                driveLastMs = cur.driveLastMs,
+                driveStatus = cur.driveStatus,
+            )
+        }
     }
 
     private companion object {

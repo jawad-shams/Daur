@@ -35,12 +35,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -441,7 +436,7 @@ fun Header(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
-                RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack, size = 48.dp)
+                RoundIconButton(DaurIcons.Back, "Back", onBack, size = 48.dp)
                 Spacer(Modifier.width(14.dp))
             }
             Column(Modifier.weight(1f)) {
@@ -456,45 +451,89 @@ fun Header(
 
 enum class Tab { HOME, HISTORY, STATS, PROFILE }
 
-/** Floating capsule navigation. */
+/** Room the floating navigation bar takes at the bottom of a tab screen (12 + 70 + 12). */
+val NavSpace = 94.dp
+
+/**
+ * Floating navigation bar, as in the design: four equal tabs, each an icon over a small
+ * uppercase label; the current tab is a filled ink pill. Place it at the bottom of a Box,
+ * on top of the screen's content.
+ */
 @Composable
 fun BottomNav(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val c = Daur.c
     val items = listOf(
-        Triple(Tab.HOME, Icons.Rounded.Home, "Home"),
-        Triple(Tab.HISTORY, Icons.Rounded.History, "History"),
-        Triple(Tab.STATS, Icons.Rounded.BarChart, "Stats"),
-        Triple(Tab.PROFILE, Icons.Rounded.Person, "Profile"),
+        Triple(Tab.HOME, DaurIcons.Home, "Home"),
+        Triple(Tab.HISTORY, DaurIcons.History, "History"),
+        Triple(Tab.STATS, DaurIcons.Stats, "Stats"),
+        Triple(Tab.PROFILE, DaurIcons.Profile, "Profile"),
     )
+    val shape = RoundedCornerShape(32.dp)
     Row(
         modifier
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 14.dp)
             .fillMaxWidth()
-            .height(66.dp)
-            .clip(CircleShape)
+            .navigationBarsPadding()
+            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+            .height(70.dp)
+            .clip(shape)
             .background(c.sheet)
-            .border(1.5.dp, c.line, CircleShape)
-            .padding(6.dp),
+            .border(1.dp, c.line, shape)
+            .padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items.forEach { (tab, icon, text) ->
             val on = tab == current
-            Row(
+            val fg = if (on) c.inv else c.muted
+            Column(
                 Modifier
-                    .weight(if (on) 1.5f else 1f)
+                    .weight(1f)
                     .fillMaxHeight()
+                    .clip(RoundedCornerShape(27.dp))
+                    .background(if (on) c.ink else Color.Transparent)
+                    .clickable(role = Role.Tab, onClickLabel = text) { onSelect(tab) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+            ) {
+                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+                Text(
+                    text.uppercase(),
+                    style = Type.label.copy(fontSize = 10.sp, letterSpacing = 0.08.em),
+                    color = fg,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Auto / light / dark as three icon buttons in a capsule (home header). */
+@Composable
+fun ThemeSwitch(selected: String, onSelect: (String) -> Unit) {
+    val c = Daur.c
+    val items = listOf(
+        Triple("auto", DaurIcons.ThemeAuto, "Auto, follows sunrise and sunset"),
+        Triple("light", DaurIcons.Sun, "Always light"),
+        Triple("dark", DaurIcons.Moon, "Always dark"),
+    )
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(c.chip)
+            .border(1.dp, c.line, CircleShape)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        items.forEach { (key, icon, label) ->
+            val on = key == selected
+            Box(
+                Modifier
+                    .size(width = 46.dp, height = 44.dp)
                     .clip(CircleShape)
                     .background(if (on) c.ink else Color.Transparent)
-                    .clickable(role = Role.Tab) { onSelect(tab) },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+                    .clickable(role = Role.RadioButton, onClickLabel = label) { onSelect(key) },
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = text, tint = if (on) c.inv else c.muted, modifier = Modifier.size(24.dp))
-                if (on) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(text, style = Type.label.copy(fontSize = 13.sp, letterSpacing = 0.02.sp), color = c.inv, maxLines = 1)
-                }
+                Icon(icon, contentDescription = label, tint = if (on) c.inv else c.muted, modifier = Modifier.size(22.dp))
             }
         }
     }
